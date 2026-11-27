@@ -4,7 +4,7 @@
 set -euo pipefail
 
 APP="startpage-sync"
-SERVER="${SERVER:-ubuntu@192.168.1.24}"
+SERVER="${SERVER:-ubuntu}"  # the SSH alias, which has the saved host key
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 version="$(date +%Y%m%d-%H%M%S)"
