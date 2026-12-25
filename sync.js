@@ -45,59 +45,40 @@ async function syncFetch(endpoint, options = {}) {
 }
 
 // === Theme Sync Functions ===
-function loadThemeSettingsFromRemote() {
+async function loadThemeSettingsFromRemote() {
     if (!remoteBaseUrl) return;
 
-    const settingsBefore = localStorage.getItem(THEME_SETTINGS_KEY);
+    const localJson = localStorage.getItem(THEME_SETTINGS_KEY);
+    const { ok, data: remote } = await syncFetch("/theme");
 
-    syncFetch("/theme").then((result) => {
-        if (result.ok) {
-            // A new server has no settings yet
-            if (!result.data) return;
-            // Changed here while loading: keep the newer local settings
-            if (localStorage.getItem(THEME_SETTINGS_KEY) !== settingsBefore) {
-                return;
-            }
+    if (!ok) {
+        showToast("Failed to load theme");
+        return;
+    }
+    // A new server has no settings yet
+    if (!remote) return;
+    // Changed here while loading: keep the newer local settings
+    if (localStorage.getItem(THEME_SETTINGS_KEY) !== localJson) return;
 
-            const remoteSettings = JSON.stringify({
-                artName: result.data.artName,
-                randomArt: result.data.randomArt,
-                accentColorFromArt: result.data.accentColorFromArt,
-                clockFont: result.data.clockFont,
-            });
+    // Skip re-applying when the server state matches the local cache
+    // (avoids a visible flip, e.g. artwork re-randomizing)
+    const local = JSON.parse(localJson) ?? {};
+    if (Object.keys(remote).every((key) => remote[key] === local[key])) return;
 
-            // Skip re-applying when the server state matches the local cache
-            // (avoids a visible flip, e.g. artwork re-randomizing)
-            if (remoteSettings !== localStorage.getItem(THEME_SETTINGS_KEY)) {
-                setArt(result.data.artName, result.data.randomArt, false);
-                setAccentColorSetting(result.data.accentColorFromArt);
-                setClockFont(result.data.clockFont, false);
-                // Cache server state so the next refresh shows it immediately
-                localStorage.setItem(THEME_SETTINGS_KEY, remoteSettings);
-            }
-        } else {
-            showToast("Failed to load theme");
-        }
-    });
+    applySettings(remote);
+    // Cache server state so the next refresh shows it immediately
+    localStorage.setItem(THEME_SETTINGS_KEY, JSON.stringify(remote));
 }
 
-function saveThemeSettingsToRemote() {
+async function saveThemeSettingsToRemote(settingsJson) {
     if (!remoteBaseUrl) return;
 
-    syncFetch("/theme", {
+    const { ok } = await syncFetch("/theme", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-            artName: artNameSelect.value,
-            randomArt: randomArtCheckbox.checked,
-            accentColorFromArt: accentColorCheckbox.checked,
-            clockFont: clockFontSelect.value,
-        }),
-    }).then((result) => {
-        if (!result.ok) {
-            showToast("Failed to save theme");
-        }
+        body: settingsJson,
     });
+    if (!ok) showToast("Failed to save theme");
 }

@@ -1,4 +1,3 @@
-const rootElement = document.documentElement;
 const art = document.getElementById("art");
 const artNameSelect = document.getElementById("artName");
 const randomArtCheckbox = document.getElementById("randomArt");
@@ -8,7 +7,7 @@ const clockFontSelect = document.getElementById("clockFont");
 
 const THEME_SETTINGS_KEY = "themeSettings";
 
-let currentArtIndex = 0;
+let currentArt = undefined;
 
 const clockFontOptions = [
     { name: "Orbitron", family: "'Orbitron', sans-serif" },
@@ -106,154 +105,90 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 artNameSelect.addEventListener("change", () => {
-    setArt(artNameSelect.value, false, true);
+    setArt(artNameSelect.value, false);
+    saveThemeSettings();
 });
 
-randomArtCheckbox.addEventListener("change", (e) => {
-    setArt(artNameSelect.value, e.target.checked, true);
+randomArtCheckbox.addEventListener("change", () => {
+    setArt(artNameSelect.value, randomArtCheckbox.checked);
+    saveThemeSettings();
 });
 
-accentColorCheckbox.addEventListener("change", (e) => {
-    setAccentColorSetting(e.target.checked);
+accentColorCheckbox.addEventListener("change", () => {
+    updateAccentColor();
     saveThemeSettings();
 });
 
 clockFontSelect.addEventListener("change", () => {
-    setClockFont(clockFontSelect.value, true);
+    setClockFont(clockFontSelect.value);
+    saveThemeSettings();
 });
 
+// === Settings ===
+function currentSettings() {
+    return {
+        artName: artNameSelect.value,
+        randomArt: randomArtCheckbox.checked,
+        accentColorFromArt: accentColorCheckbox.checked,
+        clockFont: clockFontSelect.value,
+    };
+}
+
+function applySettings(settings) {
+    accentColorCheckbox.checked = settings.accentColorFromArt;
+    setArt(settings.artName, settings.randomArt);
+    setClockFont(settings.clockFont);
+}
+
 function loadThemeSettingsFromLocal() {
-    const savedArtSettings = localStorage.getItem(THEME_SETTINGS_KEY);
-    if (savedArtSettings) {
-        let deserialized = JSON.parse(savedArtSettings);
-        setArt(deserialized.artName, deserialized.randomArt, false);
-        setAccentColorSetting(deserialized.accentColorFromArt);
-        setClockFont(deserialized.clockFont, false);
-    } else {
-        setArt(undefined, true, true);
-        setClockFont(undefined, false);
-    }
+    const saved = JSON.parse(localStorage.getItem(THEME_SETTINGS_KEY));
+    applySettings(saved ?? { randomArt: true });
 }
 
 function saveThemeSettings() {
-    saveThemeSettingsToLocal();
-    saveThemeSettingsToRemote();
+    const settingsJson = JSON.stringify(currentSettings());
+    localStorage.setItem(THEME_SETTINGS_KEY, settingsJson);
+    saveThemeSettingsToRemote(settingsJson);
 }
 
-function saveThemeSettingsToLocal() {
-    localStorage.setItem(
-        THEME_SETTINGS_KEY,
-        JSON.stringify({
-            artName: artNameSelect.value,
-            randomArt: randomArtCheckbox.checked,
-            accentColorFromArt: accentColorCheckbox.checked,
-            clockFont: clockFontSelect.value,
-        }),
-    );
-}
-
-const setArt = (artName, random, save) => {
+// === Applying settings to the page ===
+function setArt(artName, random) {
     const images = artOptions.images;
     // A missing or unknown name falls back to the first image
-    currentArtIndex = random
-        ? Math.floor(Math.random() * images.length)
-        : Math.max(
-              0,
-              images.findIndex((x) => x.name === artName),
-          );
-    const image = images[currentArtIndex];
+    currentArt = random
+        ? images[Math.floor(Math.random() * images.length)]
+        : (images.find((x) => x.name === artName) ?? images[0]);
 
     const img = document.createElement("img");
-    img.src = image.url;
-    art.innerHTML = "";
-    art.appendChild(img);
+    img.src = currentArt.url;
+    art.replaceChildren(img);
 
-    artNameSelect.value = image.name;
+    artNameSelect.value = currentArt.name;
     randomArtCheckbox.checked = random;
 
-    setClockColor(accentColorCheckbox.checked);
-
-    if (save) saveThemeSettings();
-};
-
-function setAccentColorSetting(value) {
-    accentColorCheckbox.checked = value;
-    setClockColor(value);
+    updateAccentColor();
 }
 
-const defaultClockColor = getComputedStyle(clockElement).color;
-function setClockColor(value) {
-    if (value) {
-        let color = artOptions.images[currentArtIndex].color;
-        rootElement.style.setProperty("--color-accent", color);
-        rootElement.style.setProperty(
+function updateAccentColor() {
+    const { style } = document.documentElement;
+    if (accentColorCheckbox.checked) {
+        style.setProperty("--color-accent", currentArt.color);
+        style.setProperty(
             "--color-accent-hover",
-            darkenColorRGB(color, 20),
+            `color-mix(in srgb, ${currentArt.color}, black 10%)`,
         );
-        clockElement.style.setProperty("color", color);
     } else {
-        rootElement.style.setProperty("--color-accent", defaultClockColor);
-        rootElement.style.setProperty(
-            "--color-accent-hover",
-            darkenColorRGB(defaultClockColor, 20),
-        );
-        clockElement.style.setProperty("color", defaultClockColor);
+        // Back to the defaults in style.css
+        style.removeProperty("--color-accent");
+        style.removeProperty("--color-accent-hover");
     }
 }
 
-function darkenColorRGB(hexColor, darkenAmount) {
-    // Convert hex to RGB
-    let rgb = hexToRGB(hexColor);
-
-    if (!rgb) {
-        return null; // Invalid hex color
-    }
-
-    // Darken each component (R, G, B)
-    let r = Math.max(0, Math.min(255, rgb.r - darkenAmount));
-    let g = Math.max(0, Math.min(255, rgb.g - darkenAmount));
-    let b = Math.max(0, Math.min(255, rgb.b - darkenAmount));
-
-    // Convert RGB back to hex
-    return RGBToHex(r, g, b);
-}
-
-function hexToRGB(hex) {
-    let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    if (!result) {
-        return null;
-    }
-    return {
-        r: parseInt(result[1], 16),
-        g: parseInt(result[2], 16),
-        b: parseInt(result[3], 16),
-    };
-}
-
-function RGBToHex(r, g, b) {
-    const componentToHex = (c) => {
-        const hex = c.toString(16);
-        return hex.length == 1 ? "0" + hex : hex;
-    };
-
-    return "#" + componentToHex(r) + componentToHex(g) + componentToHex(b);
-}
-
-const setClockFont = (fontName, save) => {
-    let font;
-
-    if (!fontName) {
-        // Default to first font if none specified
-        font = clockFontOptions[0];
-    } else {
-        font = clockFontOptions.find((f) => f.name === fontName);
-        if (!font) {
-            font = clockFontOptions[0];
-        }
-    }
-
+function setClockFont(fontName) {
+    // A missing or unknown name falls back to the first font
+    const font =
+        clockFontOptions.find((f) => f.name === fontName) ??
+        clockFontOptions[0];
     clockFontSelect.value = font.name;
     clockElement.style.fontFamily = font.family;
-
-    if (save) saveThemeSettings();
-};
+}
