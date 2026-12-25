@@ -2,19 +2,18 @@
 const toastContainer = document.getElementById("toastContainer");
 
 /**
- * Display a toast notification
+ * Display an error toast
  * @param {string} message - The message to display
- * @param {string} type - "error" or "success"
  */
-function showToast(message, type = "error") {
+function showToast(message) {
     const toast = document.createElement("div");
-    toast.classList.add("toast", type);
+    toast.classList.add("toast");
 
     // Icon (easy to remove - just delete this block)
     const icon = document.createElement("span");
     icon.classList.add("toast-icon");
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = type === "error" ? "!" : "\u2713";
+    icon.textContent = "!";
     toast.appendChild(icon);
 
     // Message

@@ -1,6 +1,3 @@
-// === Sync Configuration ===
-const SHOW_SUCCESS_TOASTS = false; // Set to false to disable success notifications
-
 // === Sync Fetch Wrapper ===
 /**
  * Wrapper around fetch with standardized error handling
@@ -78,12 +75,8 @@ function loadThemeSettingsFromRemote() {
                 // Cache server state so the next refresh shows it immediately
                 localStorage.setItem(THEME_SETTINGS_KEY, remoteSettings);
             }
-
-            if (SHOW_SUCCESS_TOASTS) {
-                showToast("Theme synced", "success");
-            }
         } else {
-            showToast("Failed to load theme", "error");
+            showToast("Failed to load theme");
         }
     });
 }
@@ -104,7 +97,7 @@ function saveThemeSettingsToRemote() {
         }),
     }).then((result) => {
         if (!result.ok) {
-            showToast("Failed to save theme", "error");
+            showToast("Failed to save theme");
         }
     });
 }

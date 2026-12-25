@@ -1,5 +1,3 @@
-const container = document.querySelector("main.container");
-
 // Menu elements
 const menuToggle = document.getElementById("menuToggle");
 const sideMenu = document.getElementById("sideMenu");
@@ -9,11 +7,7 @@ const remoteServerAddressSaveButton = document.getElementById(
     "remoteServerAddressSave",
 );
 
-// hero and clock elements
-const hero = document.getElementById("hero");
 const clock = document.getElementById("clock");
-const help = document.getElementById("help");
-const topContainer = document.getElementById("topcontainer");
 
 const REMOTE_SERVER_ADDRESS_SETTING_KEY = "remoteServerAddress";
 
@@ -60,15 +54,6 @@ function showTime() {
 }
 
 showTime();
-
-function uuidv4() {
-    return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
-        (
-            +c ^
-            (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))
-        ).toString(16),
-    );
-}
 
 function loadRemoteServerAddressFromLocal() {
     const storedAddress = localStorage.getItem(
