@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
-
 builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowAllOrigins",
@@ -23,6 +21,7 @@ app.UseCors("AllowAllOrigins");
 // ----------------------------------------------------------
 
 ThemeSettings? themeSettings = null;
+Lock saveLock = new();
 
 const string CONFIG_DIR_PATH = "config";
 if (!Directory.Exists(CONFIG_DIR_PATH))
@@ -38,7 +37,11 @@ void SaveThemeSettings()
     var options = new JsonSerializerOptions { WriteIndented = true };
 
     string jsonString = JsonSerializer.Serialize(themeSettings, options);
-    File.WriteAllText(themeSettingsFilePath, jsonString);
+
+    // Replace the file in one step, so a crash can't leave it half written
+    string tempFilePath = $"{themeSettingsFilePath}.tmp";
+    File.WriteAllText(tempFilePath, jsonString);
+    File.Move(tempFilePath, themeSettingsFilePath, overwrite: true);
 }
 
 void LoadThemeSettings()
@@ -49,7 +52,15 @@ void LoadThemeSettings()
     }
 
     string jsonString = File.ReadAllText(themeSettingsFilePath);
-    themeSettings = JsonSerializer.Deserialize<ThemeSettings>(jsonString);
+    try
+    {
+        themeSettings = JsonSerializer.Deserialize<ThemeSettings>(jsonString);
+    }
+    catch (JsonException ex)
+    {
+        // Start without settings; the next save replaces the damaged file
+        Console.Error.WriteLine($"Ignoring damaged {themeSettingsFilePath}: {ex.Message}");
+    }
 }
 
 LoadThemeSettings();
@@ -64,9 +75,12 @@ app.MapGet("/theme", () =>
 app.MapPost("/theme", ([FromBody] ThemeSettings settings) =>
 {
     Console.WriteLine("Received theme settings");
-    themeSettings = settings;
-    SaveThemeSettings();
-    return Results.Ok(themeSettings);
+    lock (saveLock)
+    {
+        themeSettings = settings;
+        SaveThemeSettings();
+    }
+    return Results.Ok(settings);
 });
 
 app.Run();

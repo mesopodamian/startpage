@@ -14,7 +14,7 @@ async function syncFetch(endpoint, options = {}) {
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 500);
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
 
     try {
         const response = await fetch(`${remoteBaseUrl}${endpoint}`, {
@@ -51,8 +51,17 @@ async function syncFetch(endpoint, options = {}) {
 function loadThemeSettingsFromRemote() {
     if (!remoteBaseUrl) return;
 
+    const settingsBefore = localStorage.getItem(THEME_SETTINGS_KEY);
+
     syncFetch("/theme").then((result) => {
         if (result.ok) {
+            // A new server has no settings yet
+            if (!result.data) return;
+            // Changed here while loading: keep the newer local settings
+            if (localStorage.getItem(THEME_SETTINGS_KEY) !== settingsBefore) {
+                return;
+            }
+
             const remoteSettings = JSON.stringify({
                 artName: result.data.artName,
                 randomArt: result.data.randomArt,

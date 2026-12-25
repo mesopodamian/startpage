@@ -20,39 +20,28 @@ const REMOTE_SERVER_ADDRESS_SETTING_KEY = "remoteServerAddress";
 let remoteBaseUrl = undefined;
 
 // === Toggle Menu ===
+function setMenuOpen(open) {
+    sideMenu.classList.toggle("open", open);
+    overlay.classList.toggle("show", open);
+    menuToggle.setAttribute("aria-expanded", open);
+    sideMenu.inert = !open; // keeps the closed menu out of tab order
+}
+
 menuToggle.addEventListener("click", () => {
-    const isOpen = sideMenu.classList.toggle("open");
-    overlay.classList.toggle("show");
-    menuToggle.setAttribute("aria-expanded", isOpen);
-    sideMenu.setAttribute("aria-hidden", !isOpen);
-    modalOpen = true;
+    setMenuOpen(!sideMenu.classList.contains("open"));
 });
 
-overlay.addEventListener("click", () => {
-    sideMenu.classList.remove("open");
-    overlay.classList.remove("show");
-    menuToggle.setAttribute("aria-expanded", "false");
-    sideMenu.setAttribute("aria-hidden", "true");
-    modalOpen = false;
-});
+overlay.addEventListener("click", () => setMenuOpen(false));
 
-// Keyboard navigation handler
 document.addEventListener("keydown", (e) => {
-    // Close modals with Escape key
-    if (e.key === "Escape" && modalOpen) {
-        if (sideMenu.classList.contains("open")) {
-            sideMenu.classList.remove("open");
-            overlay.classList.remove("show");
-            menuToggle.setAttribute("aria-expanded", "false");
-            sideMenu.setAttribute("aria-hidden", "true");
-            return;
-        }
-    }
+    if (e.key === "Escape") setMenuOpen(false);
 });
 
 remoteServerAddressSaveButton.addEventListener("click", () => {
     console.log("Saving remote server address");
     saveRemoteServerAddress();
+    // Pull right away, so the next change here doesn't overwrite the server
+    loadThemeSettingsFromRemote();
 });
 
 /* === Load from localStorage === */
@@ -81,10 +70,6 @@ function uuidv4() {
     );
 }
 
-remoteServerAddressInput.addEventListener("change", () => {
-    remoteBaseUrl = remoteServerAddressInput.value;
-});
-
 function loadRemoteServerAddressFromLocal() {
     const storedAddress = localStorage.getItem(
         REMOTE_SERVER_ADDRESS_SETTING_KEY,
@@ -96,7 +81,11 @@ function loadRemoteServerAddressFromLocal() {
 }
 
 function saveRemoteServerAddress() {
-    const enteredAddress = remoteServerAddressInput.value;
+    // Endpoints start with a slash, so a trailing one here would double it
+    const enteredAddress = remoteServerAddressInput.value
+        .trim()
+        .replace(/\/+$/, "");
+    remoteServerAddressInput.value = enteredAddress;
     if (enteredAddress) {
         localStorage.setItem(REMOTE_SERVER_ADDRESS_SETTING_KEY, enteredAddress);
         remoteBaseUrl = enteredAddress;

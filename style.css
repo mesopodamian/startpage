@@ -590,7 +590,7 @@ select {
     box-shadow: var(--shadow-card);
     pointer-events: auto;
     animation: toast-slide-in 0.3s ease forwards;
-    min-width: 400px;
+    min-width: min(400px, calc(100vw - 2 * var(--space-lg)));
 }
 
 .toast.hiding {

@@ -107,8 +107,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
 artNameSelect.addEventListener("change", () => {
     setArt(artNameSelect.value, false, true);
-    randomArtCheckbox.checked = false;
-    setAccentColorSetting(accentColorCheckbox.checked);
 });
 
 randomArtCheckbox.addEventListener("change", (e) => {
@@ -155,30 +153,25 @@ function saveThemeSettingsToLocal() {
 }
 
 const setArt = (artName, random, save) => {
+    const images = artOptions.images;
+    // A missing or unknown name falls back to the first image
+    currentArtIndex = random
+        ? Math.floor(Math.random() * images.length)
+        : Math.max(
+              0,
+              images.findIndex((x) => x.name === artName),
+          );
+    const image = images[currentArtIndex];
+
     const img = document.createElement("img");
-
-    if (random) {
-        currentArtIndex = Math.floor(Math.random() * artOptions.images.length);
-        let image = artOptions.images[currentArtIndex];
-        img.src = image.url;
-        randomArtCheckbox.checked = true;
-    } else {
-        if (!artName) return;
-        try {
-            let image = artOptions.images.filter((x) => x.name === artName)[0];
-            currentArtIndex = artOptions.images.indexOf(image);
-            img.src = artOptions.images[currentArtIndex].url;
-        } catch {
-            art.remove();
-        }
-        artNameSelect.value = artName;
-        randomArtCheckbox.checked = false;
-    }
-
+    img.src = image.url;
     art.innerHTML = "";
     art.appendChild(img);
 
-    setClockColor();
+    artNameSelect.value = image.name;
+    randomArtCheckbox.checked = random;
+
+    setClockColor(accentColorCheckbox.checked);
 
     if (save) saveThemeSettings();
 };
