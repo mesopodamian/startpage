@@ -29,7 +29,9 @@ cd server/sync
 dotnet run
 ```
 
-2. Open the frontend and configure the sync server address in the settings menu.
+2. Serve the frontend as above, open `http://localhost:8000` and set the sync server address to `http://localhost:5219` in the settings menu.
+
+The server only accepts browser requests from the origins in `AllowedOrigins` (`server/sync/appsettings.json`), plus `http://localhost:8000` when started with `dotnet run`. A page opened directly from disk can't sync.
 
 ## Docker
 
@@ -45,10 +47,11 @@ docker run -p 8080:80 startpage
 ```bash
 cd server/sync
 docker build -t startpage-sync .
-docker run -p 5000:8080 -v startpage-config:/app/config startpage-sync
+docker run -p 5000:8080 -v startpage-config:/app/config \
+  -e AllowedOrigins__0=http://localhost:8080 startpage-sync
 ```
 
-The volume keeps the saved settings when the container is replaced.
+Set `AllowedOrigins__0` to the address you open the frontend at. The volume keeps the saved settings when the container is replaced.
 
 ## Tech Stack
 

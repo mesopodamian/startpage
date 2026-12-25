@@ -3,20 +3,20 @@ using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The settings are about 100 bytes, so nothing legitimate comes close to this
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 4096);
+
+// Only pages from these origins may use the server from a browser
+string[] allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
-    {
-        options.AddPolicy("AllowAllOrigins",
-            builder =>
-            {
-                builder.AllowAnyOrigin()
-                       .AllowAnyMethod()
-                       .AllowAnyHeader();
-            });
-    });
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(allowedOrigins)
+              .WithMethods("GET", "POST")
+              .WithHeaders("Content-Type")));
 
 var app = builder.Build();
 
-app.UseCors("AllowAllOrigins");
+app.UseCors();
 
 // ----------------------------------------------------------
 

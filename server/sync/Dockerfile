@@ -16,4 +16,6 @@ RUN dotnet publish "sync.csproj" -c Release -o /app/publish /p:UseAppHost=false
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+RUN mkdir -p config && chown -R app:app config
+USER app
 ENTRYPOINT ["dotnet", "sync.dll"]
