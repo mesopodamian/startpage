@@ -45,8 +45,10 @@ docker run -p 8080:80 startpage
 ```bash
 cd server/sync
 docker build -t startpage-sync .
-docker run -p 5000:8080 startpage-sync
+docker run -p 5000:8080 -v startpage-config:/app/config startpage-sync
 ```
+
+The volume keeps the saved settings when the container is replaced.
 
 ## Tech Stack
 
